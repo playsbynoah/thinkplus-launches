@@ -1,48 +1,46 @@
-import React, { useState, useEffect, useRef } from "react";
-import { initializeTimer, formatTime, decrement } from "./logic.mjs";
+import React, { useEffect, useReducer, useRef } from "react";
+import { initializeTimer, formatTime, timerReducer, ACTIONS } from "./logic.mjs";
 
 export default function App() {
-  const [focusMinutes, setFocusMinutes] = useState(25);
-  const [secondsRemaining, setSecondsRemaining] = useState(initializeTimer(25));
-  const [isRunning, setIsRunning] = useState(false);
+  const [state, dispatch] = useReducer(timerReducer, {
+    focusMinutes: 25,
+    secondsRemaining: initializeTimer(25),
+    isRunning: false,
+  });
   const intervalRef = useRef(null);
 
-  // Update timer when focusMinutes changes (only when paused)
+  // Timer tick effect
   useEffect(() => {
-    if (!isRunning) {
-      setSecondsRemaining(initializeTimer(focusMinutes));
-    }
-  }, [focusMinutes, isRunning]);
-
-  // Timer effect
-  useEffect(() => {
-    if (isRunning) {
+    if (state.isRunning) {
       intervalRef.current = setInterval(() => {
-        setSecondsRemaining(prev => {
-          const next = decrement(prev);
-          if (next === 0) {
-            clearInterval(intervalRef.current);
-            setIsRunning(false);
-          }
-          return next;
-        });
+        dispatch({ type: ACTIONS.TICK });
       }, 1000);
     }
     return () => clearInterval(intervalRef.current);
-  }, [isRunning]);
+  }, [state.isRunning]);
 
-  const handleStartPause = () => setIsRunning(r => !r);
-  const handleReset = () => {
-    clearInterval(intervalRef.current);
-    setIsRunning(false);
-    setSecondsRemaining(initializeTimer(focusMinutes));
+  // When seconds hit 0, stop timer (handled in reducer via isRunning flag)
+
+  const handleStartPause = () => {
+    dispatch({ type: state.isRunning ? ACTIONS.PAUSE : ACTIONS.RESUME });
   };
+
+  const handleReset = () => {
+    dispatch({ type: ACTIONS.RESET });
+  };
+
+  const handleFocusChange = e => {
+    dispatch({ type: ACTIONS.SET_FOCUS, payload: Number(e.target.value) });
+  };
+
+  const isResetDisabled =
+    !state.isRunning && state.secondsRemaining === initializeTimer(state.focusMinutes);
 
   return (
     <div className="container">
       <h1>Orbit Focus</h1>
       <div className="timer-display" aria-live="polite" aria-atomic="true">
-        {formatTime(secondsRemaining)}
+        {formatTime(state.secondsRemaining)}
       </div>
       <div className="controls">
         <label htmlFor="minutes-input">Focus minutes:</label>
@@ -51,15 +49,15 @@ export default function App() {
           type="number"
           min="1"
           max="180"
-          value={focusMinutes}
-          onChange={e => setFocusMinutes(Number(e.target.value))}
-          disabled={isRunning}
+          value={state.focusMinutes}
+          onChange={handleFocusChange}
+          disabled={state.isRunning}
           aria-label="Set focus minutes"
         />
-        <button onClick={handleStartPause} aria-label={isRunning ? "Pause timer" : "Start timer"}>
-          {isRunning ? "Pause" : "Start"}
+        <button onClick={handleStartPause} aria-label={state.isRunning ? "Pause timer" : "Start timer"}>
+          {state.isRunning ? "Pause" : "Start"}
         </button>
-        <button onClick={handleReset} aria-label="Reset timer" disabled={!isRunning && secondsRemaining===initializeTimer(focusMinutes)}>
+        <button onClick={handleReset} disabled={isResetDisabled} aria-label="Reset timer">
           Reset
         </button>
       </div>
