@@ -1,0 +1,33 @@
+name: thinkplus-react
+run-name: thinkplus-react-${{ inputs.job }}
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        required: true
+        type: string
+      project:
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: thinkplus-react
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout approved source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Install, test and build in isolated containers
+        run: node .thinkplus/react.mjs
+        env:
+          GH_TOKEN: ${{ github.token }}
+          THINKPLUS_JOB: ${{ inputs.job }}
+          THINKPLUS_PROJECT: ${{ inputs.project }}
