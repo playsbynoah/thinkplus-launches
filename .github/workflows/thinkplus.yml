@@ -1,0 +1,26 @@
+name: thinkplus-check
+run-name: thinkplus-${{ inputs.job }}
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: thinkplus-check
+  cancel-in-progress: false
+jobs:
+  check:
+    if: github.event.repository.private == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout approved snapshot
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Validate browser apps without executing generated code
+        run: node .thinkplus/check.mjs
